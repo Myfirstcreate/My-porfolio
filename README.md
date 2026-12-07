@@ -12,7 +12,7 @@ framework — deployable anywhere that serves static files.
 | `mrakcars.html` (registrations) | Supabase: `mr_ak_cars` |
 | `vehicles.html` (vehicle gallery + maintenance notes) | Supabase: `mr_ak_cars` |
 | `vipnumbers.html` (VIP plates) | Supabase: `vip_numbers` |
-| `vvipboss.html` + `serviceuaq.html` | Supabase: `vvipboss` (renamed from `boss_cars_uaq`, Oct 2026) |
+| `vvipboss.html` | Supabase: `vvipboss` (renamed from `boss_cars_uaq`, Oct 2026) |
 | `motorcycles.html` | Supabase: `motorcycles` |
 | `vipmoto.html` | Supabase: `vip_motorcycles` |
 | `project.html` | Supabase: `modifications` |
