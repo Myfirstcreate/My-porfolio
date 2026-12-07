@@ -197,12 +197,21 @@ grant execute on function public.is_ak_admin() to anon;
 -- Every old policy is dropped by name lookup (not by hardcoded name): policies
 -- combine with OR in Postgres, so any leftover open policy would keep the table
 -- writable by everyone.
+-- Renamed Dec 2026: the page and the table now share one name, VIP plates.
+-- Safe to re-run: it only renames while the old name still exists.
+do $$
+begin
+	if to_regclass('public.vip_numbers') is not null and to_regclass('public.vip_plates') is null then
+		alter table public.vip_numbers rename to vip_plates;
+	end if;
+end $$;
+
 do $$
 declare
 	t text;
 	r record;
 begin
-	foreach t in array array['mr_ak_cars', 'vvipboss', 'vip_numbers'] loop
+	foreach t in array array['mr_ak_cars', 'vvipboss', 'vip_plates'] loop
 		for r in
 			select policyname from pg_policies
 			where schemaname = 'public' and tablename = t
@@ -358,7 +367,7 @@ create policy "admin can delete motorcycles" on public.motorcycles
 -- 7. VIP MOTORCYCLE PLATES (run once — makes vipmoto.html live for the whole
 --    team). Safe to re-run.
 --
---    Same shape as vip_numbers: one row per premium motorcycle plate with
+--    Same shape as vip_plates: one row per premium motorcycle plate with
 --    code, emirates, plate number and status. Team (viewers) sees the list;
 --    admin adds, changes status, and erases. Same RLS protection as section 3.
 -- =============================================================================

@@ -12,7 +12,9 @@ const PORT = Number(process.argv[2]) || 8000;
 // as production: renamed pages keep working through a real 301.
 const REDIRECTS = {
 	'/bosscarsuaq.html': '/vvipboss.html',
-	'/bosscarsuaq': '/vvipboss.html'
+	'/bosscarsuaq': '/vvipboss.html',
+	'/vipnumbers.html': '/vipplates.html',
+	'/vipnumbers': '/vipplates.html'
 };
 
 const MIME = {

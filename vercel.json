@@ -10,6 +10,16 @@
       "source": "/bosscarsuaq",
       "destination": "/vvipboss.html",
       "statusCode": 301
+    },
+    {
+      "source": "/vipnumbers.html",
+      "destination": "/vipplates.html",
+      "statusCode": 301
+    },
+    {
+      "source": "/vipnumbers",
+      "destination": "/vipplates.html",
+      "statusCode": 301
     }
   ],
   "headers": [

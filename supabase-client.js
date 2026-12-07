@@ -21,3 +21,22 @@ window.sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
 			: {}
 	}
 });
+
+// The VIP plate records moved from vip_numbers to vip_plates. Resolve the name
+// once per page load so a page deployed before (or after) the rename SQL still
+// finds the table instead of showing an empty list.
+let vipPlateTablePromise = null;
+window.akgarageVipPlateTable = function () {
+	if (!vipPlateTablePromise) {
+		vipPlateTablePromise = (async () => {
+			for (const name of ['vip_plates', 'vip_numbers']) {
+				// A real read, not HEAD: PostgREST answers 204 for a missing table on
+				// HEAD, which would make the old name look like it still exists.
+				const { error } = await window.sb.from(name).select('id').limit(1);
+				if (!error) return name;
+			}
+			return 'vip_plates';
+		})();
+	}
+	return vipPlateTablePromise;
+};

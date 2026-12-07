@@ -77,6 +77,14 @@
         .nav button.active { box-shadow: inset 3px 0 var(--lime); }
         .settings-button { color: #fff !important; background: #000 !important; }
         .nav svg { width: 16px; height: 16px; }
+        /* VIP Plates sits in the sidebar as an actual plate: white face, black lettering. */
+        .nav a.nav-plate {
+            margin: 3px 0; padding: 9px 13px; min-height: 43px; border: 1px solid #141414; border-radius: 7px;
+            background: #fff; color: #141414; box-shadow: 0 2px 0 #b9bcb4, 0 6px 14px rgba(0, 0, 0, .35);
+        }
+        .nav a.nav-plate span { font: 700 12px 'DM Mono', monospace; letter-spacing: .12em; text-transform: uppercase; }
+        .nav a.nav-plate svg { color: #141414; }
+        .nav a.nav-plate:hover, .nav a.nav-plate:focus-visible { color: #141414; background: #fff; outline: 2px solid var(--lime); outline-offset: 2px; }
         .sidebar-spacer { flex: 1; }
         .status-box { margin: 20px 5px 0; padding: 14px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); }
         .status-line { display: flex; justify-content: space-between; align-items: center; font-size: 11px; }
@@ -207,7 +215,7 @@
             <div class="section-label">Workspace</div>
             <nav class="nav" aria-label="Main navigation">
                 <button class="active"><i data-lucide="layout-dashboard"></i><span>Overview</span></button>
-                <a href="vipnumbers.html"><i data-lucide="award"></i><span>VIP Numbers</span></a>
+                <a class="nav-plate" href="vipplates.html"><i data-lucide="award"></i><span>VIP Plates</span></a>
                 <a href="weekly-report.html"><i data-lucide="calendar-days"></i><span>Weekly Report</span></a>
                 <a href="daily-report-service.html"><i data-lucide="clipboard-list"></i><span>Daily Report Service</span></a>
                 <a href="Fleetauditreports.html"><i data-lucide="file-text"></i><span>Fleet Audit Report</span></a>
@@ -269,7 +277,7 @@
             </section>
             <section class="bottom-grid">
                 <article class="card"><div class="card-head"><h2>Mr AK Cars</h2><span class="mono" id="registration-summary-count">00 RECORDS</span><a class="table-link" href="mrakcars.html">View all</a></div><div class="data-table-wrap"><table class="data-table"><thead><tr><th>Code</th><th>Plate No.</th><th>Year</th><th>Status</th></tr></thead><tbody id="registration-summary"><tr><td colspan="4" class="empty-row">No registrations added</td></tr></tbody></table></div></article>
-                <article class="card"><div class="card-head"><h2>VIP numbers</h2><span class="mono" id="vip-summary-count">00 RECORDS</span><a class="table-link" href="vipnumbers.html">View all</a></div><div class="data-table-wrap"><table class="data-table"><thead><tr><th>Code</th><th>Emirates</th><th>Plate No.</th></tr></thead><tbody id="vip-summary"><tr><td colspan="3" class="empty-row">No VIP numbers added</td></tr></tbody></table></div></article>
+                <article class="card"><div class="card-head"><h2>VIP plates</h2><span class="mono" id="vip-summary-count">00 RECORDS</span><a class="table-link" href="vipplates.html">View all</a></div><div class="data-table-wrap"><table class="data-table"><thead><tr><th>Code</th><th>Emirates</th><th>Plate No.</th></tr></thead><tbody id="vip-summary"><tr><td colspan="3" class="empty-row">No VIP plates added</td></tr></tbody></table></div></article>
                 <article class="card"><div class="card-head"><h2>VVIP Boss records</h2><span class="mono" id="boss-summary-count">00 RECORDS</span><a class="table-link" href="vvipboss.html">View all</a></div><div class="data-table-wrap"><table class="data-table"><thead><tr><th>Code</th><th>Plate No.</th><th>Car</th><th>Expiry</th></tr></thead><tbody id="boss-summary"><tr><td colspan="4" class="empty-row">No VVIP Boss records added</td></tr></tbody></table></div></article>
             </section>
         </main>
@@ -396,14 +404,15 @@
 
         async function renderVipSummary() {
             updateExpiryBadge();
-            const { data, error } = await window.sb.from('vip_numbers').select('code, emirates, plate').order('code');
+            const table = typeof window.akgarageVipPlateTable === 'function' ? await window.akgarageVipPlateTable() : 'vip_plates';
+            const { data, error } = await window.sb.from(table).select('code, emirates, plate').order('code');
             if (error) throw error;
             const vipRecords = data || [];
             vipPlatesTotal.textContent = String(vipRecords.length).padStart(2, '0');
             vipSummaryCount.textContent = `${String(vipRecords.length).padStart(2, '0')} RECORDS`;
             vipSummary.innerHTML = vipRecords.length ? vipRecords.slice(-4).reverse().map((record) => {
                 return `<tr><td class="code">${record.code || '--'}</td><td>${record.emirates || '--'}</td><td>${record.plate || '--'}</td></tr>`;
-            }).join('') : '<tr><td colspan="3" class="empty-row">No VIP numbers added</td></tr>';
+            }).join('') : '<tr><td colspan="3" class="empty-row">No VIP plates added</td></tr>';
         }
 
         async function renderBossSummary() {
