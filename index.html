@@ -495,21 +495,27 @@
             projectsTotal.textContent = String(count).padStart(2, '0');
         }
 
-        // Mr AK services due: reuses the service page rule — due date = service date + 3 months,
-        // or mileage + 5,000 km, whichever the user's service page flags as DUE NOW / DUE SOON.
-        // Here we count by date only: overdue (DUE NOW) + due within 30 days (DUE SOON).
+        // Mr AK services due: counted from the Mr AK Car Service log (warehouse_work).
+        // Service UAQ was retired on 7 Dec 2026, so the per-car fields it used on
+        // mr_ak_cars (service_date, service_mileage) no longer exist. Same rule as
+        // before: due date = work date + 3 months, and a car counts when that date is
+        // overdue (DUE NOW) or within 30 days (DUE SOON). Only the newest work date per
+        // plate counts, so one car can never be counted twice.
             async function renderServicesDueCount() {
                 if (!serviceDueMrak) return;
                 const today = new Date(); today.setHours(0, 0, 0, 0);
                 const parseDate = (value) => {
                     const text = String(value || '').trim();
+                    // warehouse_work stores work_date as YYYY-MM-DD; the other pages use
+                    // dd/mm/yyyy or "06 Aug 2026", so accept all three here.
+                    const iso = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
                     const numeric = text.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);
                     const monthName = text.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/);
-                    const match = numeric || monthName;
+                    const match = iso || numeric || monthName;
                     if (!match) return null;
-                    const day = Number(match[1]);
-                    const month = numeric ? Number(match[2]) - 1 : new Date(`${match[2]} 1, 2000`).getMonth();
-                    const date = new Date(Number(match[3]), month, day);
+                    const day = Number(iso ? match[3] : match[1]);
+                    const month = iso ? Number(match[2]) - 1 : numeric ? Number(match[2]) - 1 : new Date(`${match[2]} 1, 2000`).getMonth();
+                    const date = new Date(iso ? Number(match[1]) : Number(match[3]), month, day);
                     return date.getDate() === day && date.getMonth() === month ? date : null;
                 };
                 const isDue = (value) => {
@@ -523,9 +529,17 @@
                     const days = Math.ceil((date - today) / 86400000);
                     return days <= 30; // overdue counts too (negative days)
                 };
-                const { data, error } = await window.sb.from('mr_ak_cars').select('service_date, service_mileage');
-                const countDue = (rows) => (rows || []).filter((row) => isDue(row.service_date)).length;
-                serviceDueMrak.textContent = error ? '--' : String(countDue(data)).padStart(2, '0');
+                const { data, error } = await window.sb.from('warehouse_work').select('plate, work_date');
+                if (error) { serviceDueMrak.textContent = '--'; return; }
+                const newest = new Map();
+                (data || []).forEach((row) => {
+                    const key = String(row.plate || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+                    const date = parseDate(row.work_date);
+                    if (!key || !date) return;
+                    if (!newest.has(key) || date > newest.get(key).date) newest.set(key, { date, value: row.work_date });
+                });
+                const countDue = (rows) => [...rows.values()].filter((row) => isDue(row.value)).length;
+                serviceDueMrak.textContent = String(countDue(newest)).padStart(2, '0');
             }
 
         // VVIP Boss expiring registration: the same rule as the "days to ex."
