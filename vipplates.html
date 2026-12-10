@@ -1,6 +1,7 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="ak-sidebar-on">
 <head>
+<link rel="icon" type="image/png" href="assets/icons/icon-192.png">
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>AK Garage | VIP Plates</title>
@@ -83,8 +84,31 @@
 		.viewer-note { margin:12px 0 0; padding:9px 12px; border:1px dashed #3c4439; border-radius:4px; color:var(--muted); font:10px 'DM Mono',monospace; text-transform:uppercase; }
 		@media(max-width:700px) { .shell { padding:25px 15px 40px; } .intro,.form-head { align-items:start; flex-direction:column; } .intro p { max-width:none; } .form-grid { grid-template-columns:1fr; } .submit { width:100%; } .records-head { align-items:flex-start; flex-wrap:wrap; gap:12px; } .status-summary { order:3; width:100%; margin:0; } .records-actions { margin-left:auto; } }
 	</style>
+<link rel="stylesheet" href="sidebar.css">
 </head>
 <body>
+<aside id="ak-sidebar" aria-label="Workspace navigation">
+	<div class="ak-brand"><span class="ak-mark">AK</span><span><strong>AK GARAGE</strong><small>MODIFICATION LAB</small></span></div>
+	<div class="ak-label">Workspace</div>
+	<nav aria-label="Main navigation">
+			<a class="ak-nav-link" href="index.html"><i data-lucide="layout-dashboard"></i><span>Overview</span></a>
+			<a class="ak-nav-link ak-plate" href="vipplates.html"><i data-lucide="award"></i><span>VIP Plates</span></a>
+			<a class="ak-nav-link" href="mrakcars.html"><i data-lucide="file-text"></i><span>Mr AK Cars</span></a>
+			<a class="ak-nav-link" href="warehouse.html"><i data-lucide="package"></i><span>Mr AK Car Service</span></a>
+			<a class="ak-nav-link" href="weekly-report.html"><i data-lucide="calendar-days"></i><span>Weekly Report</span></a>
+			<a class="ak-nav-link" href="daily-report-service.html"><i data-lucide="clipboard-list"></i><span>Daily Report Service</span></a>
+			<a class="ak-nav-link" href="Fleetauditreports.html"><i data-lucide="file-text"></i><span>Fleet Audit Report</span></a>
+			<a class="ak-nav-link" href="project.html"><i data-lucide="wrench"></i><span>Build Queue</span></a>
+			<a class="ak-nav-link" href="vehicles.html"><i data-lucide="car-front"></i><span>Vehicle Gallery</span></a>
+			<a class="ak-nav-link" href="motorcycles.html"><i data-lucide="bike"></i><span>Motorcycles</span></a>
+			<a class="ak-nav-link" href="vipmoto.html"><i data-lucide="gem"></i><span>VIP Motorcycle Plates</span></a>
+			<a class="ak-nav-link" href="vvipboss.html"><i data-lucide="car-front"></i><span>VVIP Boss</span></a>
+			<a class="ak-nav-link" href="maintenance.html"><i data-lucide="clipboard-check"></i><span>VVIP Maintenance Record</span></a>
+	</nav>
+</aside>
+<div class="ak-nav-backdrop" aria-hidden="true"></div>
+<button class="ak-nav-toggle" type="button" aria-controls="ak-sidebar" aria-expanded="false" aria-label="Open navigation"><i data-lucide="menu"></i><span>Menu</span></button>
+
 	<script src="auth-gate.js"></script>
 	<script>akgarageInitGate();</script>
 	<div class="bg-media" aria-hidden="true"><img class="bg-photo" src="assets/hero-car.jpg?v=3" alt=""></div>

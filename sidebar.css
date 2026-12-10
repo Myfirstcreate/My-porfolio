@@ -1,0 +1,54 @@
+/* Shared AK Garage sidebar. Loaded in <head> so the column and the space it
+   takes are in place on the first paint; the markup lives in each page's <body>
+   and sidebar.js only handles the drawer, the current-page highlight and icons.
+   html.ak-sidebar-on is set in the page markup, so no script has to run first. */
+html.ak-sidebar-on body { padding-left: 236px; }
+
+#ak-sidebar {
+	position: fixed; top: 0; left: 0; bottom: 0; box-sizing: border-box; width: 236px; padding: 27px 17px;
+	display: flex; flex-direction: column; overflow-y: auto;
+	background: #090a09; border-right: 1px solid #292d29; z-index: 9000;
+	font-family: 'Space Grotesk', sans-serif;
+}
+#ak-sidebar .ak-brand { display: flex; align-items: center; gap: 11px; padding: 0 11px 26px; }
+#ak-sidebar .ak-mark { width: 30px; height: 30px; flex: 0 0 auto; border-radius: 50%; display: grid; place-items: center; background: #c4f04e; color: #070807; font-size: 12px; font-weight: 700; }
+#ak-sidebar .ak-brand strong { font-size: 14px; letter-spacing: .08em; color: #f0f3ec; }
+#ak-sidebar .ak-brand small { display: block; margin-top: 3px; color: #8b9388; font: 10px 'DM Mono', monospace; letter-spacing: .08em; }
+#ak-sidebar .ak-label { padding: 0 12px 10px; color: #5d655b; font: 10px 'DM Mono', monospace; letter-spacing: .13em; text-transform: uppercase; }
+#ak-sidebar nav { display: grid; gap: 4px; }
+#ak-sidebar a { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 5px; color: #8b9388; font-size: 14px; text-decoration: none; }
+#ak-sidebar a:hover, #ak-sidebar a:focus-visible { color: #f0f3ec; background: #1d221d; outline: 0; }
+#ak-sidebar a.active { color: #f0f3ec; background: #1d221d; box-shadow: inset 3px 0 #c4f04e; }
+/* The icon box is reserved before Lucide swaps <i> for <svg>, so the labels do
+   not jump when the icons arrive. */
+#ak-sidebar a > i, #ak-sidebar a svg { width: 16px; height: 16px; flex: 0 0 auto; display: block; }
+/* VIP Plates sits in the sidebar as an actual plate: white face, black lettering. */
+#ak-sidebar a.ak-plate { margin: 3px 0; padding: 9px 13px; min-height: 43px; border: 1px solid #141414; border-radius: 7px; background: #fff; color: #141414; box-shadow: 0 2px 0 #b9bcb4, 0 6px 14px rgba(0, 0, 0, .35); }
+#ak-sidebar a.ak-plate span { font: 700 12px 'DM Mono', monospace; letter-spacing: .12em; text-transform: uppercase; }
+#ak-sidebar a.ak-plate svg { color: #141414; }
+#ak-sidebar a.ak-plate:hover, #ak-sidebar a.ak-plate:focus-visible { color: #141414; background: #fff; outline: 2px solid #c4f04e; outline-offset: 2px; }
+#ak-sidebar a.ak-plate.active { color: #141414; background: #fff; box-shadow: 0 0 0 2px #c4f04e, 0 6px 14px rgba(0, 0, 0, .35); }
+
+.ak-nav-toggle {
+	position: fixed; right: 16px; bottom: 16px; z-index: 9100; display: none;
+	align-items: center; gap: 8px; padding: 10px 15px; border: 1px solid #141414; border-radius: 999px;
+	background: #fff; color: #141414; font: 700 10px 'DM Mono', monospace; letter-spacing: .12em;
+	text-transform: uppercase; cursor: pointer; box-shadow: 0 2px 0 #b9bcb4, 0 6px 14px rgba(0, 0, 0, .5);
+}
+.ak-nav-toggle:hover { outline: 2px solid #c4f04e; outline-offset: 2px; }
+.ak-nav-toggle > i, .ak-nav-toggle svg { width: 14px; height: 14px; display: block; }
+.ak-nav-backdrop { position: fixed; inset: 0; z-index: 8990; background: rgba(4, 5, 4, .74); opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility .2s ease; }
+body.ak-nav-open .ak-nav-backdrop { opacity: 1; visibility: visible; }
+body.ak-nav-open { overflow: hidden; }
+
+@media (max-width: 1023px) {
+	html.ak-sidebar-on body { padding-left: 0; }
+	#ak-sidebar { transform: translateX(-100%); transition: transform .22s ease; box-shadow: 0 0 40px rgba(0, 0, 0, .6); }
+	body.ak-nav-open #ak-sidebar { transform: none; }
+	.ak-nav-toggle { display: flex; }
+}
+
+@media print {
+	html.ak-sidebar-on body { padding-left: 0 !important; }
+	#ak-sidebar, .ak-nav-toggle, .ak-nav-backdrop { display: none !important; }
+}
