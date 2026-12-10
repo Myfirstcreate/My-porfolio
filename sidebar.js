@@ -1,9 +1,8 @@
-// Sidebar behaviour for every page except index.html, which has its own.
+// Sidebar behaviour for the 12 workspace pages. index.html has its own sidebar.
 //
-// The sidebar markup and its CSS are already in the page (see sidebar.css), so
-// the column and the space it takes are correct on the first paint. This file
-// only adds what a click needs: the phone drawer, the current-page highlight
-// and the icons.
+// The markup and the styles ship with each page (see sidebar.css), so the column
+// and the space it takes are correct on the first paint. This file only adds
+// what a click needs: the current-page highlight, the phone drawer and the icons.
 (function () {
 	var sidebar = document.getElementById('ak-sidebar');
 	if (!sidebar) return;
@@ -36,16 +35,6 @@
 		if (event.target.closest('a')) setOpen(false);
 	});
 
-	function drawIcons() {
-		if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
-	}
-	if (window.lucide) {
-		drawIcons();
-	} else {
-		// The four pages without Lucide get it now, so every sidebar has icons.
-		var script = document.createElement('script');
-		script.src = 'https://unpkg.com/lucide@1.55.0/dist/umd/lucide.min.js';
-		script.onload = drawIcons;
-		document.head.appendChild(script);
-	}
+	// Lucide is in the <head> of every page, so the icons are ready here.
+	if (window.lucide) window.lucide.createIcons();
 })();

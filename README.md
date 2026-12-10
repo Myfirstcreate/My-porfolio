@@ -32,6 +32,22 @@ policies protect writes. Admin login uses a database-issued, random session
 token that expires after 30 days; the raw token is not stored in the database
 or repository.
 
+## Shared sidebar
+
+The 12 workspace pages carry the same `<aside id="ak-sidebar">` markup in the
+HTML, so the column is in place on the first paint. `sidebar.css` styles it and
+`sidebar.js` adds only the current-page highlight, the phone drawer and the
+icons. `index.html` has its own sidebar.
+
+When you change the list, edit one page and copy that block to the others, then
+run:
+
+```bash
+node check-sidebar.js
+```
+
+It fails and names the page when a copy has drifted.
+
 ## Run locally
 
 ```bash

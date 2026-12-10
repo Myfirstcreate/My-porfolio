@@ -15,7 +15,9 @@ html.ak-sidebar-on body { padding-left: 236px; }
 #ak-sidebar .ak-brand strong { font-size: 14px; letter-spacing: .08em; color: #f0f3ec; }
 #ak-sidebar .ak-brand small { display: block; margin-top: 3px; color: #8b9388; font: 10px 'DM Mono', monospace; letter-spacing: .08em; }
 #ak-sidebar .ak-label { padding: 0 12px 10px; color: #5d655b; font: 10px 'DM Mono', monospace; letter-spacing: .13em; text-transform: uppercase; }
-#ak-sidebar nav { display: grid; gap: 4px; }
+/* Some pages set a bare nav{} for their own tab bar. Reset what those rules
+   would otherwise add inside the sidebar. */
+#ak-sidebar nav { display: grid; gap: 4px; margin: 0; padding: 0; background: none; border: 0; overflow: visible; }
 #ak-sidebar a { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 5px; color: #8b9388; font-size: 14px; text-decoration: none; }
 #ak-sidebar a:hover, #ak-sidebar a:focus-visible { color: #f0f3ec; background: #1d221d; outline: 0; }
 #ak-sidebar a.active { color: #f0f3ec; background: #1d221d; box-shadow: inset 3px 0 #c4f04e; }
