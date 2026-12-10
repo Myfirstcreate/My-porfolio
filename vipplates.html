@@ -128,9 +128,7 @@
 	</div>
 	<script>
 		lucide.createIcons();
-		// The records live in vip_plates (renamed from vip_numbers); supabase-client.js
-		// resolves whichever name the database has, so the page works either way.
-		let TABLE = 'vip_plates';
+		const TABLE = 'vip_plates';
 		const form = document.getElementById('vip-form');
 		const records = document.getElementById('vip-records');
 		const recordCount = document.getElementById('record-count');
@@ -248,7 +246,6 @@
 
 		async function initialize() {
 			try {
-				if (typeof window.akgarageVipPlateTable === 'function') TABLE = await window.akgarageVipPlateTable();
 				await loadRecords();
 				storedRecords.forEach(addRecord);
 				sortRecords();

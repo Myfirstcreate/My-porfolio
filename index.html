@@ -404,8 +404,7 @@
 
         async function renderVipSummary() {
             updateExpiryBadge();
-            const table = typeof window.akgarageVipPlateTable === 'function' ? await window.akgarageVipPlateTable() : 'vip_plates';
-            const { data, error } = await window.sb.from(table).select('code, emirates, plate').order('code');
+            const { data, error } = await window.sb.from('vip_plates').select('code, emirates, plate').order('code');
             if (error) throw error;
             const vipRecords = data || [];
             vipPlatesTotal.textContent = String(vipRecords.length).padStart(2, '0');

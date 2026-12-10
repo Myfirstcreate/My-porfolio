@@ -45,15 +45,16 @@ create table if not exists public.vvipboss (
 alter table public.vvipboss enable row level security;
 
 -- =============================================================================
--- 1. VVIP BOSS SERVICE FIELDS (used by serviceuaq.html). Safe to re-run.
+-- 1. VVIP BOSS SERVICE FIELDS (used by the VVIP Maintenance Record page).
+--    Safe to re-run.
 -- =============================================================================
 
 alter table public.vvipboss add column if not exists service_date text;
 alter table public.vvipboss add column if not exists service_mileage text;
 alter table public.vvipboss add column if not exists service_mileage_ask_rinat text;
 alter table public.vvipboss add column if not exists service_work text;
--- service_mileage_after and service_tires were dropped: serviceuaq.html no longer
--- shows or edits them. See section 9. Do not add them back here.
+-- service_mileage_after and service_tires were dropped: the service page no
+-- longer shows or edits them. See section 9. Do not add them back here.
 
 -- -----------------------------------------------------------------------------
 -- Mr AK Cars registrations (mrakcars.html + vehicles.html + dashboard summary)
@@ -265,8 +266,9 @@ $$;
 -- search path in Supabase — sha256() avoids that entirely.)
 
 -- =============================================================================
--- 4. MR AK CARS SERVICE FIELDS (run once — lets serviceuaq.html?from=mrak show
---    and edit service data for Mr AK Cars records). Safe to re-run.
+-- 4. MR AK CARS SERVICE FIELDS (run once — lets warehouse.html, the Mr AK Car
+--    Service page, show and edit service data for Mr AK Cars records).
+--    Safe to re-run.
 -- =============================================================================
 
 alter table public.mr_ak_cars add column if not exists service_date text;
@@ -456,9 +458,9 @@ create policy "admin can delete maintenance_checks" on public.maintenance_checks
 -- 9. RETIRED SERVICE COLUMNS (Oct 2026) — APPLIED to ak-garage on 2026-10-17
 --    as migration drop_retired_service_columns (version 20261017165108).
 --
---    Nothing reads these columns any more: serviceuaq.html stopped showing
---    mileage after service, service tires and garage location, and the
---    dashboard never used them. All six were checked before dropping — every
+--    Nothing reads these columns any more: the old service page (since removed)
+--    stopped showing mileage after service, service tires and garage location,
+--    and the dashboard never used them. All six were checked before dropping — every
 --    row in both tables held NULL or an empty string (vvipboss — then called
 --    boss_cars_uaq — 14 rows,
 --    mr_ak_cars 133 rows) — so no entered data was lost. vvipboss had its
