@@ -41,9 +41,12 @@
 		'.ak-viewer .viewer-note .ak-login-button:hover{color:#070807;background:#c4f04e}' +
 		'.ak-viewer select.status-select{pointer-events:none;border-color:transparent;background:transparent;appearance:none;-webkit-appearance:none}' +
 		'.ak-viewer .service-date,.ak-viewer .service-mileage,.ak-viewer .service-mileage-ask,.ak-viewer .maintenance-input{pointer-events:none;background:#0c0f0c;color:#8b9388}' +
-		'.ak-role-badge{position:fixed;left:14px;bottom:14px;z-index:99998;display:flex;align-items:center;gap:9px;padding:7px 10px;border:1px solid #292d29;border-radius:4px;background:rgba(7,8,7,.92);color:#8b9388;font:10px \'DM Mono\',monospace;letter-spacing:.06em;text-transform:uppercase}' +
+		'.ak-role-badge{position:fixed;right:14px;bottom:14px;z-index:99998;display:flex;align-items:center;gap:9px;padding:7px 10px;border:1px solid #292d29;border-radius:4px;background:rgba(7,8,7,.92);color:#8b9388;font:10px \'DM Mono\',monospace;letter-spacing:.06em;text-transform:uppercase}' +
 		'.ak-role-badge button{padding:4px 8px;border:1px solid #c4f04e;border-radius:3px;color:#c4f04e;background:transparent;font:9px \'DM Mono\',monospace;cursor:pointer;text-transform:uppercase}' +
-		'.ak-role-badge button:hover{color:#070807;background:#c4f04e}';
+		'.ak-role-badge button:hover{color:#070807;background:#c4f04e}' +
+		// On small screens the sidebar becomes a drawer and the Menu button owns the
+		// bottom right corner, so the badge sits just above it.
+		'@media (max-width:1023px){.ak-role-badge{bottom:64px}}';
 	document.head.appendChild(style);
 
 	window.akgarageApplyRole = function () {
