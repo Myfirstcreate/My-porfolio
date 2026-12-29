@@ -407,18 +407,52 @@ let records = [];
 // Set when History is opened from a car row's "Car Service" link (code + plate).
 let carLink = null;
 
+// Photos are base64 strings stored inside each row (hundreds of KB per record).
+// Selecting them for the whole table made the query time out, so the list
+// query skips them and ensurePhotos() fetches them for one record at a time.
+const LIST_FIELDS = 'id, plate, model, chassis_no, work_date, km, next_km, remarks, items, notes, source, updated_at';
+
 async function loadRecords() {
 	const sb = ensureSupabase();
-	const { data, error } = await sb.from(TABLE).select('*').order('created_at', { ascending: false });
+	const { data, error } = await sb.from(TABLE).select(LIST_FIELDS).order('created_at', { ascending: false });
 	if (error) throw error;
+	// Keep photos already fetched for a record across refreshes (for example
+	// when the tab becomes visible again), so nothing reloads or disappears.
+	const loaded = new Map(records.filter(r => r.photosLoaded).map(r => [String(r.id), r]));
 	// Only Mr AK Cars records belong on this page. A record stamped "vvip"
 	// belongs to the VVIP Maintenance record page, never here.
-	records = (Array.isArray(data) ? data : []).filter(r => r && typeof r === 'object' && asText(r.source) !== 'vvip').map(r => ({
-		id: r.id, plate: asText(r.plate), model: asText(r.model), date: asText(r.work_date) || today(),
-		km: asNumber(r.km), next: asNumber(r.next_km), chassis: asText(r.chassis_no), remarks: asText(r.remarks),
-		items: asObject(r.items), notes: asObject(r.notes), photos: asObject(r.photos),
-		genPhotos: Array.isArray(r.gen_photos) ? r.gen_photos : [], updated: asText(r.updated_at) || null
-	}));
+	records = (Array.isArray(data) ? data : []).filter(r => r && typeof r === 'object' && asText(r.source) !== 'vvip').map(r => {
+		const old = loaded.get(String(r.id));
+		return {
+			id: r.id, plate: asText(r.plate), model: asText(r.model), date: asText(r.work_date) || today(),
+			km: asNumber(r.km), next: asNumber(r.next_km), chassis: asText(r.chassis_no), remarks: asText(r.remarks),
+			items: asObject(r.items), notes: asObject(r.notes),
+			photos: old ? old.photos : null, genPhotos: old ? old.genPhotos : null, photosLoaded: !!old,
+			updated: asText(r.updated_at) || null
+		};
+	});
+}
+
+// Fetch the photos of one record, only when that record is opened for viewing,
+// editing, printing or sending. Requests are shared, so a quick double click
+// makes one query, and a failed request can be retried.
+const photoRequests = {};
+function ensurePhotos(record) {
+	if (!record) return Promise.reject(new Error('Record not found'));
+	if (record.photosLoaded) return Promise.resolve(record);
+	const key = String(record.id);
+	if (photoRequests[key]) return photoRequests[key];
+	const request = ensureSupabase().from(TABLE).select('photos, gen_photos').eq('id', record.id).maybeSingle()
+		.then(({ data, error }) => {
+			if (error) throw error;
+			record.photos = asObject(data && data.photos);
+			record.genPhotos = data && Array.isArray(data.gen_photos) ? data.gen_photos : [];
+			record.photosLoaded = true;
+			return record;
+		})
+		.finally(() => { delete photoRequests[key]; });
+	photoRequests[key] = request;
+	return request;
 }
 
 /* ---------- Photos ---------- */
@@ -576,8 +610,18 @@ $("clear").onclick = clearForm;
 $("cancel-edit").onclick = ()=>{ const id = editingId; clearForm(); openDetail(id); };
 $("all-na").onclick = ()=>{state={};notes={};photos={};buildChecklist();};
 
-function startEdit(id){
+async function startEdit(id){
 	const r = records.find(x=>String(x.id)===String(id)); if(!r) return;
+	// The edit form saves the whole record, so the photos must be loaded first;
+	// saving without them would erase the photos already stored.
+	if (!r.photosLoaded) {
+		try { await ensurePhotos(r); }
+		catch (err) {
+			console.error('Unable to load photos for this record:', err);
+			toast("Could not load the photos for this record. Check your connection and try again.");
+			return;
+		}
+	}
 	$("f-plate").value=r.plate; $("f-model").value=r.model; $("f-date").value=r.date; $("f-km").value=r.km||"";
 	$("f-chassis").value=r.chassis||""; $("f-next").value=r.next||"";
 	$("f-remarks").value=r.remarks||"";
@@ -591,7 +635,12 @@ function startEdit(id){
 $("edit").onclick = ()=>startEdit(currentId);
 
 /* ---------- History ---------- */
-function photoCount(r){ return Object.values(r.photos||{}).flat().length + (r.genPhotos||[]).length; }
+// Photos are fetched per record, so the count is known only after a record's
+// photos are loaded; null means "not loaded yet".
+function photoCount(r){
+	if (!r.photosLoaded) return null;
+	return Object.values(r.photos||{}).flat().length + (r.genPhotos||[]).length;
+}
 function renderHistory(){
 	const q = $("q").value.toLowerCase(), f = $("flt").value;
 	// A car row's "Car Service" link locks this list to that exact car, so a
@@ -603,12 +652,13 @@ function renderHistory(){
 				.filter(r=>!f || Object.values(r.items).includes("attn"));
 	const attn = records.reduce((a,r)=>a+Object.values(r.items).filter(v=>v==="attn").length,0);
 	const cars = new Set(records.map(recordKey)).size;
-	const photoTotal = records.reduce((a,r)=>a+photoCount(r),0);
+	const counts = records.map(photoCount);
+	const photoTotal = counts.every(n=>n!==null) ? counts.reduce((a,n)=>a+n,0) : null;
 	$("stats").innerHTML = `
 		<div class="stat"><b>${records.length}</b><span>Service records</span></div>
 		<div class="stat"><b>${cars}</b><span>Vehicles</span></div>
 		<div class="stat"><b style="color:var(--warn)">${attn}</b><span>Items need attention</span></div>
-		<div class="stat"><b>${photoTotal}</b><span>Photos</span></div>`;
+		<div class="stat" title="${photoTotal==null?"Open a record to load its photos":""}"><b>${photoTotal==null?"—":photoTotal}</b><span>Photos</span></div>`;
 	$("list").innerHTML = (carLink ? `<div class="muted" style="margin:0 0 8px">Showing only <b>${esc(carLink.label)}</b> · <a href="#" id="car-link-clear">show all records</a></div>` : "") + (rs.length ? rs.map(r=>{
 		const v = Object.values(r.items), a = v.filter(x=>x==="attn").length, pc = photoCount(r);
 		return `<div class="rec" data-id="${r.id}">
@@ -694,6 +744,7 @@ $("send-daily").onclick = async ()=>{
 	const label = btn.textContent;
 	sendingDaily = true; btn.disabled = true;
 	try {
+		await ensurePhotos(r);
 		const already = await dailyGet(r.id);
 		if (already){
 			const when = new Date(already.sent_at || "");
@@ -733,8 +784,20 @@ function formatRemarks(text){
 }
 
 let detailFrom = "history";
-function openDetail(id){
+let detailRequest = 0;
+async function openDetail(id){
 	const r = records.find(x=>String(x.id)===String(id)); if(!r) return; currentId=id;
+	const request = ++detailRequest;
+	let photoError = "";
+	if (!r.photosLoaded) {
+		try { await ensurePhotos(r); }
+		catch (err) {
+			photoError = (err && err.message) || "unknown error";
+			console.error('Unable to load photos for this record:', err);
+		}
+	}
+	// A newer click opened another record while this one was loading.
+	if (request !== detailRequest) return;
 	// Remember the tab the report was opened from, so Back can return to it.
 	const openTab = ["new","history","due"].find(t=>!$("tab-"+t).classList.contains("hidden"));
 	if (openTab) detailFrom = openTab;
@@ -779,9 +842,9 @@ function openDetail(id){
 		${sum}
 		${rows?`<h3 class="rp-title">Inspection Checklist</h3><table class="rp-table"><thead><tr><th>Item</th><th style="width:90px">Status</th><th>Note</th></tr></thead><tbody>${rows}</tbody></table>`:""}
 		${r.remarks?`<h3 class="rp-title">Technician Report</h3><div class="rp-remarks">${formatRemarks(r.remarks)}</div>`:""}
-		${all.length?`<h3 class="rp-title">Photos (${all.length})</h3><div class="gallery" id="gal">${all.map((p,i)=>`<div class="thumb" data-i="${i}"><img src="${p.u}" alt=""><span class="cap">${esc(p.k)}</span></div>`).join("")}</div>`:""}
+		${photoError?`<h3 class="rp-title">Photos</h3><div class="muted">Photos could not be loaded: ${esc(photoError)}</div>`:(all.length?`<h3 class="rp-title">Photos (${all.length})</h3><div class="gallery" id="gal">${all.map((p,i)=>`<div class="thumb" data-i="${i}"><img src="${p.u}" alt=""><span class="cap">${esc(p.k)}</span></div>`).join("")}</div>`:"")}
 	</div>`;
-	$("detail").querySelectorAll("td .thumbs").forEach(b=>{ const n = b.dataset.item; wireThumbs(b, r.photos[n], n, ()=>{}); });
+	$("detail").querySelectorAll("td .thumbs").forEach(b=>{ const n = b.dataset.item; wireThumbs(b, (r.photos||{})[n], n, ()=>{}); });
 	const g = $("gal"); if (g) g.querySelectorAll(".thumb").forEach(t=>t.onclick=()=>{const p=all[+t.dataset.i]; openLB(p.u,p.k);});
 	show("detail");
 }
