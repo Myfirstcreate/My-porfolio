@@ -105,6 +105,7 @@ td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertic
 .progress i{display:block;height:100%;background:var(--brand)}
 .viewer-note{margin:0 0 14px;border:1px dashed var(--line);border-radius:8px;padding:9px 12px;color:var(--muted);font-size:12px}
 .empty-note{padding:20px;text-align:center;color:var(--muted)}
+.load-note{border:1px dashed #4a3b1f;background:rgba(36,26,0,.5);color:#ffcf9a;border-radius:10px;padding:10px 12px;margin-bottom:12px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .skip{position:absolute;left:-9999px;top:8px;z-index:40}
 .skip:focus{left:8px;background:var(--card);color:var(--ink);padding:8px 12px;border-radius:8px;border:2px solid var(--brand)}
 :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
@@ -404,6 +405,11 @@ const linkLabel = (code, plate) => [String(code || '').toUpperCase().trim(), Str
 let state = {}, notes = {}, photos = {}, genPhotos = [];
 let currentId = null, editingId = null;
 let records = [];
+// History is cached on this device after every good load. When Supabase does
+// not answer, the last saved copy stays visible with a warning instead of an
+// empty "No records found" list.
+let recordsLoaded = false, loadFailed = false, loadError = "", historyFromCache = false, historyCacheAt = null;
+const HISTORY_CACHE_KEY = 'akgarage_wh_history_v1';
 // Set when History is opened from a car row's "Car Service" link (code + plate).
 let carLink = null;
 
@@ -412,6 +418,33 @@ let carLink = null;
 // query skips them and ensurePhotos() fetches them for one record at a time.
 const LIST_FIELDS = 'id, plate, model, chassis_no, work_date, km, next_km, remarks, items, notes, source, updated_at';
 
+function mapRow(r, old) {
+	return {
+		id: r.id, plate: asText(r.plate), model: asText(r.model), date: asText(r.work_date || r.date) || today(),
+		km: asNumber(r.km), next: asNumber(r.next_km ?? r.next), chassis: asText(r.chassis_no ?? r.chassis), remarks: asText(r.remarks),
+		items: asObject(r.items), notes: asObject(r.notes),
+		photos: old ? old.photos : null, genPhotos: old ? old.genPhotos : null, photosLoaded: !!old,
+		updated: asText(r.updated_at ?? r.updated) || null
+	};
+}
+function readHistoryCache() {
+	try {
+		const saved = JSON.parse(localStorage.getItem(HISTORY_CACHE_KEY) || 'null');
+		if (!saved || !Array.isArray(saved.records) || !saved.records.length) return null;
+		return saved;
+	} catch (error) { return null; }
+}
+function writeHistoryCache() {
+	try {
+		localStorage.setItem(HISTORY_CACHE_KEY, JSON.stringify({
+			at: new Date().toISOString(),
+			records: records.map(r => ({
+				id: r.id, plate: r.plate, model: r.model, date: r.date, km: r.km, next: r.next,
+				chassis: r.chassis, remarks: r.remarks, items: r.items, notes: r.notes, updated: r.updated
+			}))
+		}));
+	} catch (error) { /* storage full or blocked: the live list still works */ }
+}
 async function loadRecords() {
 	const sb = ensureSupabase();
 	const { data, error } = await sb.from(TABLE).select(LIST_FIELDS).order('created_at', { ascending: false });
@@ -421,16 +454,20 @@ async function loadRecords() {
 	const loaded = new Map(records.filter(r => r.photosLoaded).map(r => [String(r.id), r]));
 	// Only Mr AK Cars records belong on this page. A record stamped "vvip"
 	// belongs to the VVIP Maintenance record page, never here.
-	records = (Array.isArray(data) ? data : []).filter(r => r && typeof r === 'object' && asText(r.source) !== 'vvip').map(r => {
-		const old = loaded.get(String(r.id));
-		return {
-			id: r.id, plate: asText(r.plate), model: asText(r.model), date: asText(r.work_date) || today(),
-			km: asNumber(r.km), next: asNumber(r.next_km), chassis: asText(r.chassis_no), remarks: asText(r.remarks),
-			items: asObject(r.items), notes: asObject(r.notes),
-			photos: old ? old.photos : null, genPhotos: old ? old.genPhotos : null, photosLoaded: !!old,
-			updated: asText(r.updated_at) || null
-		};
-	});
+	records = (Array.isArray(data) ? data : []).filter(r => r && typeof r === 'object' && asText(r.source) !== 'vvip').map(r => mapRow(r, loaded.get(String(r.id))));
+	recordsLoaded = true;
+	loadFailed = false; loadError = ""; historyFromCache = false;
+	writeHistoryCache();
+}
+async function refreshRecords() {
+	try {
+		await loadRecords();
+	} catch (error) {
+		console.error('Unable to load service records from Supabase:', error);
+		loadFailed = true;
+		loadError = (error && error.message) || 'The server did not answer.';
+	}
+	renderHistory();
 }
 
 // Fetch the photos of one record, only when that record is opened for viewing,
@@ -641,7 +678,21 @@ function photoCount(r){
 	if (!r.photosLoaded) return null;
 	return Object.values(r.photos||{}).flat().length + (r.genPhotos||[]).length;
 }
+const fmtStamp = iso => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString("en-GB",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}); };
 function renderHistory(){
+	const notice = loadFailed
+		? `<div class="load-note"><span>${historyFromCache && records.length
+			? `Cannot reach the server. Showing the saved history from ${esc(fmtStamp(historyCacheAt) || "this device")}.`
+			: `Unable to load service records: ${esc(loadError)}`}</span><button class="btn ghost sm" id="retry-load" type="button">Retry</button></div>`
+		: "";
+	// Nothing to show and the server failed: keep the error on screen instead
+	// of replacing it with an empty "No records found" message.
+	if (loadFailed && !records.length) {
+		$("stats").innerHTML = "";
+		$("list").innerHTML = notice;
+		const retry = $("retry-load"); if (retry) retry.onclick = refreshRecords;
+		return;
+	}
 	const q = $("q").value.toLowerCase(), f = $("flt").value;
 	// A car row's "Car Service" link locks this list to that exact car, so a
 	// record stored under another code with the same number never shows up
@@ -659,7 +710,7 @@ function renderHistory(){
 		<div class="stat"><b>${cars}</b><span>Vehicles</span></div>
 		<div class="stat"><b style="color:var(--warn)">${attn}</b><span>Items need attention</span></div>
 		<div class="stat" title="${photoTotal==null?"Open a record to load its photos":""}"><b>${photoTotal==null?"—":photoTotal}</b><span>Photos</span></div>`;
-	$("list").innerHTML = (carLink ? `<div class="muted" style="margin:0 0 8px">Showing only <b>${esc(carLink.label)}</b> · <a href="#" id="car-link-clear">show all records</a></div>` : "") + (rs.length ? rs.map(r=>{
+	$("list").innerHTML = notice + (carLink ? `<div class="muted" style="margin:0 0 8px">Showing only <b>${esc(carLink.label)}</b> · <a href="#" id="car-link-clear">show all records</a></div>` : "") + (rs.length ? rs.map(r=>{
 		const v = Object.values(r.items), a = v.filter(x=>x==="attn").length, pc = photoCount(r);
 		return `<div class="rec" data-id="${r.id}">
 			<div class="top"><span class="plate">${esc(r.plate)}</span><span class="muted">${fmt(r.date)}${r.updated?" · edited":""}</span></div>
@@ -671,6 +722,7 @@ function renderHistory(){
 				${pc?`<span class="pill na">${pc} photo${pc>1?"s":""}</span>`:""}
 			</div></div>`}).join("") : `<div class="empty-note">${carLink ? `No service records yet for ${esc(carLink.label)} — open “+ New Service Entry” to add the first one.` : "No records found — save your first service entry."}</div>`);
 	document.querySelectorAll(".rec").forEach(e=>e.onclick=()=>openDetail(e.dataset.id));
+	const retry = $("retry-load"); if (retry) retry.onclick = refreshRecords;
 	const carLinkClear = $("car-link-clear");
 	if (carLinkClear) carLinkClear.onclick = event => { event.preventDefault(); carLink = null; $("q").value = ""; renderHistory(); };
 }
@@ -1349,17 +1401,22 @@ $("f-date").value = today(); buildChecklist(); renderGen();
 })();
 
 (async function initialize(){
-	try {
-		await loadRecords();
+	// Paint the saved history first so the list is never blank while the live
+	// query is in flight, then replace it with fresh records.
+	const cached = readHistoryCache();
+	if (cached) {
+		records = cached.records.map(r => mapRow(r, null));
+		historyFromCache = true; historyCacheAt = cached.at || null;
 		renderHistory();
-	} catch (error) {
-		console.error('Unable to load service records from Supabase:', error);
-	const message = error?.message || 'Unknown error';
-	const missingTable = error?.code === '42P01' || /does not exist|schema cache/i.test(message);
-	$("list").innerHTML = `<div class="empty-note">${missingTable
-		? 'Service table (warehouse_work) is missing — run section 10 of supabase-migrations.sql in Supabase.'
-		: `Unable to load service records: ${esc(message)}`}</div>`;
-}
+	}
+	await refreshRecords();
+	if (loadFailed) {
+		const message = loadError;
+		const missingTable = /does not exist|schema cache/i.test(message);
+		if (missingTable) {
+			$("list").innerHTML = `<div class="empty-note">Service table (warehouse_work) is missing — run section 10 of supabase-migrations.sql in Supabase.</div>`;
+		}
+	}
 	// Viewers (team password) cannot save, edit, or delete — the admin token
 	// guards this in the database too, so hiding the buttons is cosmetic.
 	if (typeof window.akgarageIsAdmin !== 'function' || !window.akgarageIsAdmin()) {
@@ -1368,7 +1425,7 @@ $("f-date").value = today(); buildChecklist(); renderGen();
 		["save","edit","del","gen-add","import-file-btn","send-daily"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
 	}
 })();
-document.addEventListener('visibilitychange', () => { if (!document.hidden) loadRecords().then(renderHistory).catch(()=>{}); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshRecords(); });
 </script>
 <script src="sidebar.js"></script>
 </body>
