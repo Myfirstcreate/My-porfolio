@@ -8,17 +8,17 @@ framework — deployable anywhere that serves static files.
 
 | Page | Data source |
 |---|---|
-| `index.html` (dashboard) | Supabase: `vip_plates`, `vvipboss`, `mr_ak_cars`, `motorcycles`, `modifications` |
+| `index.html` (dashboard) | Supabase: `vip_plates`, `vvipboss`, `mr_ak_cars`, `motorcycles`, `vip_motorcycle_plates`, `build_queue`, `mr_ak_car_service` |
 | `mrakcars.html` (registrations) | Supabase: `mr_ak_cars` |
 | `vehicles.html` (vehicle gallery + maintenance notes) | Supabase: `mr_ak_cars` |
 | `vipplates.html` (VIP plates) | Supabase: `vip_plates` (renamed from `vip_numbers`, Dec 2026) |
 | `vvipboss.html` | Supabase: `vvipboss` (renamed from `boss_cars_uaq`, Oct 2026) |
 | `motorcycles.html` | Supabase: `motorcycles` |
-| `vipmoto.html` | Supabase: `vip_motorcycles` |
-| `project.html` | Supabase: `modifications` |
-| `maintenance.html` (VVIP Maintenance record) | Supabase: `maintenance_checks` (`source = 'vvip'`) |
-| `warehouse.html` (Mr AK Car Service) | Supabase: `warehouse_work` (`source = 'mrak'`) |
-| `Fleetauditreports.html` (fleet audit calendar) | Supabase: `modifications` (`expenses[]`) |
+| `vipmoto.html` | Supabase: `vip_motorcycle_plates` (renamed from `vip_motorcycles`, Dec 2026) |
+| `project.html` | Supabase: `build_queue` (renamed from `modifications`, Dec 2026) |
+| `maintenance.html` (VVIP Maintenance record) | Supabase: `vvip_maintenance_record` (renamed from `maintenance_checks`, Dec 2026) (`source = 'vvip'`) |
+| `warehouse.html` (Mr AK Car Service) | Supabase: `mr_ak_car_service` (renamed from `warehouse_work`, Dec 2026) (`source = 'mrak'`) |
+| `Fleetauditreports.html` (fleet audit calendar) | Supabase: `build_queue` (`expenses[]`, shared with Build Queue) |
 
 The two service logs stay separate: `maintenance.html` only lists and writes
 rows stamped `source = 'vvip'` (VVIP Boss cars) and `warehouse.html` only rows

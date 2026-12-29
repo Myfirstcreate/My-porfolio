@@ -198,10 +198,10 @@ td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertic
 <div class="lightbox" id="lb" role="dialog" aria-modal="true" aria-label="Photo preview"><img id="lb-img" alt=""><div id="lb-cap"></div><button class="btn ghost sm" id="lb-x" style="color:#fff;border-color:#fff">Close</button></div>
 <script>
 /* ---------- Data: shared in Supabase ----------
-   Mr AK Car Service writes the sent record into the daily_reports table (see
+   Mr AK Car Service writes the sent record into the daily_report_service table (see
    "Send to Daily Report Service"), so every device shows the same list. The
    team reads; only the admin can send or remove a report. */
-const TABLE = "daily_reports";
+const TABLE = "daily_report_service";
 const ITEMS = {
 	"Receiving":["Delivery unloaded","Cartons / items counted","Part number verified","Condition inspected","Damage reported"],
 	"Storage":["Shelved in the right bin","Bin label updated","Fragile items padded","Liquids stored upright","Stock level recorded"],

@@ -490,7 +490,7 @@
         }
 
         async function renderVipMotoCount() {
-            const { count, error } = await window.sb.from('vip_motorcycles').select('id', { count: 'exact', head: true });
+            const { count, error } = await window.sb.from('vip_motorcycle_plates').select('id', { count: 'exact', head: true });
             if (!vipmotoTotal) return;
             if (error || !Number.isFinite(count)) { vipmotoTotal.textContent = '--'; return; }
             vipmotoTotal.textContent = String(count).padStart(2, '0');
@@ -498,12 +498,12 @@
 
         async function renderSummaries() {
             async function renderProjectsCount() {
-            const { count, error } = await window.sb.from('modifications').select('id', { count: 'exact', head: true }).eq('status', 'In progress');
+            const { count, error } = await window.sb.from('build_queue').select('id', { count: 'exact', head: true }).eq('status', 'In progress');
             if (error || !Number.isFinite(count) || !projectsTotal) return;
             projectsTotal.textContent = String(count).padStart(2, '0');
         }
 
-        // Mr AK services due: counted from the Mr AK Car Service log (warehouse_work).
+        // Mr AK services due: counted from the Mr AK Car Service log (mr_ak_car_service).
         // Service UAQ was retired on 7 Dec 2026, so the per-car fields it used on
         // mr_ak_cars (service_date, service_mileage) no longer exist. Same rule as
         // before: due date = work date + 3 months, and a car counts when that date is
@@ -514,7 +514,7 @@
                 const today = new Date(); today.setHours(0, 0, 0, 0);
                 const parseDate = (value) => {
                     const text = String(value || '').trim();
-                    // warehouse_work stores work_date as YYYY-MM-DD; the other pages use
+                    // mr_ak_car_service stores work_date as YYYY-MM-DD; the other pages use
                     // dd/mm/yyyy or "06 Aug 2026", so accept all three here.
                     const iso = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
                     const numeric = text.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);
@@ -537,7 +537,7 @@
                     const days = Math.ceil((date - today) / 86400000);
                     return days <= 30; // overdue counts too (negative days)
                 };
-                const { data, error } = await window.sb.from('warehouse_work').select('plate, work_date');
+                const { data, error } = await window.sb.from('mr_ak_car_service').select('plate, work_date');
                 if (error) { serviceDueMrak.textContent = '--'; return; }
                 const newest = new Map();
                 (data || []).forEach((row) => {

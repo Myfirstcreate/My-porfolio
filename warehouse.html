@@ -364,7 +364,7 @@ button.name{background:none;border:0;padding:0;text-align:left;font:inherit;colo
 <div class="lightbox" id="lb" role="dialog" aria-modal="true" aria-label="Photo preview"><img id="lb-img" alt=""><div id="lb-cap"></div><button class="btn ghost sm" id="lb-x" style="color:#fff;border-color:#fff">Close</button></div>
 <input type="file" id="picker" accept="image/*" multiple class="hidden">
 <script>
-const TABLE = 'warehouse_work';
+const TABLE = 'mr_ak_car_service';
 const ITEMS = {
 	"Receiving":["Delivery unloaded","Cartons / items counted","Part number verified","Condition inspected","Damage reported"],
 	"Storage":["Shelved in the right bin","Bin label updated","Fragile items padded","Liquids stored upright","Stock level recorded"],
@@ -758,13 +758,13 @@ $("import-file").onchange = async e => {
 };
 
 /* ---------- Send to Daily Report Service ----------
-   The Daily Report Service list lives in Supabase (table daily_reports), so a
+   The Daily Report Service list lives in Supabase (table daily_report_service), so a
    report sent from one phone or PC shows up on every device. The row keeps
    this record's id, so sending the same record again updates that row instead
    of piling up duplicates. A second send is still confirmed first, and the
    button locks while a send is in flight, so a stray double click cannot fire
    two writes. */
-const DAILY_TABLE = "daily_reports";
+const DAILY_TABLE = "daily_report_service";
 function dailyRow(r){
 	return {
 		id: String(r.id), sent_at: new Date().toISOString(),
@@ -1414,7 +1414,7 @@ $("f-date").value = today(); buildChecklist(); renderGen();
 		const message = loadError;
 		const missingTable = /does not exist|schema cache/i.test(message);
 		if (missingTable) {
-			$("list").innerHTML = `<div class="empty-note">Service table (warehouse_work) is missing — run section 10 of supabase-migrations.sql in Supabase.</div>`;
+			$("list").innerHTML = `<div class="empty-note">Service table (mr_ak_car_service) is missing — run section 10 of supabase-migrations.sql in Supabase.</div>`;
 		}
 	}
 	// Viewers (team password) cannot save, edit, or delete — the admin token

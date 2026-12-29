@@ -243,7 +243,7 @@ declare
 	t text;
 	r record;
 begin
-	foreach t in array array['maintenance_checks','motorcycles','vip_motorcycles','modifications'] loop
+	foreach t in array array['vvip_maintenance_record','motorcycles','vip_motorcycle_plates','build_queue'] loop
 		if to_regclass('public.' || t) is not null then
 			for r in
 				select policyname from pg_policies
@@ -291,7 +291,7 @@ alter table public.mr_ak_cars add column if not exists service_work text;
 --    queue; admin adds, edits progress/status, and erases.
 -- =============================================================================
 
-create table if not exists public.modifications (
+create table if not exists public.build_queue (
 	id uuid primary key default gen_random_uuid(),
 	created_at timestamptz not null default now(),
 	title text not null,
@@ -303,28 +303,28 @@ create table if not exists public.modifications (
 );
 
 -- Excel-format build cards (Car Expenses.xlsx style). Safe to re-run.
-alter table public.modifications add column if not exists chassis text;
-alter table public.modifications add column if not exists sold_price numeric;
-alter table public.modifications add column if not exists grand_total numeric not null default 0;
-alter table public.modifications add column if not exists pnl numeric;
-alter table public.modifications add column if not exists expenses jsonb not null default '[]'::jsonb;
+alter table public.build_queue add column if not exists chassis text;
+alter table public.build_queue add column if not exists sold_price numeric;
+alter table public.build_queue add column if not exists grand_total numeric not null default 0;
+alter table public.build_queue add column if not exists pnl numeric;
+alter table public.build_queue add column if not exists expenses jsonb not null default '[]'::jsonb;
 
-alter table public.modifications enable row level security;
+alter table public.build_queue enable row level security;
 
-drop policy if exists "team can read modifications" on public.modifications;
-create policy "team can read modifications" on public.modifications
+drop policy if exists "team can read build_queue" on public.build_queue;
+create policy "team can read build_queue" on public.build_queue
 	for select to anon using (true);
 
-drop policy if exists "admin can insert modifications" on public.modifications;
-create policy "admin can insert modifications" on public.modifications
+drop policy if exists "admin can insert build_queue" on public.build_queue;
+create policy "admin can insert build_queue" on public.build_queue
 	for insert to anon with check (public.is_ak_admin());
 
-drop policy if exists "admin can update modifications" on public.modifications;
-create policy "admin can update modifications" on public.modifications
+drop policy if exists "admin can update build_queue" on public.build_queue;
+create policy "admin can update build_queue" on public.build_queue
 	for update to anon using (public.is_ak_admin()) with check (public.is_ak_admin());
 
-drop policy if exists "admin can delete modifications" on public.modifications;
-create policy "admin can delete modifications" on public.modifications
+drop policy if exists "admin can delete build_queue" on public.build_queue;
+create policy "admin can delete build_queue" on public.build_queue
 	for delete to anon using (public.is_ak_admin());
 
 -- 6. MOTORCYCLE RECORDS (run once — makes motorcycles.html live for the whole
@@ -374,7 +374,7 @@ create policy "admin can delete motorcycles" on public.motorcycles
 --    admin adds, changes status, and erases. Same RLS protection as section 3.
 -- =============================================================================
 
-create table if not exists public.vip_motorcycles (
+create table if not exists public.vip_motorcycle_plates (
 	id uuid primary key default gen_random_uuid(),
 	created_at timestamptz not null default now(),
 	code text,
@@ -383,22 +383,22 @@ create table if not exists public.vip_motorcycles (
 	status text not null default 'Available'
 );
 
-alter table public.vip_motorcycles enable row level security;
+alter table public.vip_motorcycle_plates enable row level security;
 
-drop policy if exists "team can read vip_motorcycles" on public.vip_motorcycles;
-create policy "team can read vip_motorcycles" on public.vip_motorcycles
+drop policy if exists "team can read vip_motorcycle_plates" on public.vip_motorcycle_plates;
+create policy "team can read vip_motorcycle_plates" on public.vip_motorcycle_plates
 	for select to anon using (true);
 
-drop policy if exists "admin can insert vip_motorcycles" on public.vip_motorcycles;
-create policy "admin can insert vip_motorcycles" on public.vip_motorcycles
+drop policy if exists "admin can insert vip_motorcycle_plates" on public.vip_motorcycle_plates;
+create policy "admin can insert vip_motorcycle_plates" on public.vip_motorcycle_plates
 	for insert to anon with check (public.is_ak_admin());
 
-drop policy if exists "admin can update vip_motorcycles" on public.vip_motorcycles;
-create policy "admin can update vip_motorcycles" on public.vip_motorcycles
+drop policy if exists "admin can update vip_motorcycle_plates" on public.vip_motorcycle_plates;
+create policy "admin can update vip_motorcycle_plates" on public.vip_motorcycle_plates
 	for update to anon using (public.is_ak_admin()) with check (public.is_ak_admin());
 
-drop policy if exists "admin can delete vip_motorcycles" on public.vip_motorcycles;
-create policy "admin can delete vip_motorcycles" on public.vip_motorcycles
+drop policy if exists "admin can delete vip_motorcycle_plates" on public.vip_motorcycle_plates;
+create policy "admin can delete vip_motorcycle_plates" on public.vip_motorcycle_plates
 	for delete to anon using (public.is_ak_admin());
 
 -- =============================================================================
@@ -411,7 +411,7 @@ create policy "admin can delete vip_motorcycles" on public.vip_motorcycles
 --    photos as data URLs) without extra tables.
 -- =============================================================================
 
-create table if not exists public.maintenance_checks (
+create table if not exists public.vvip_maintenance_record (
 	id uuid primary key default gen_random_uuid(),
 	created_at timestamptz not null default now(),
 	updated_at timestamptz,
@@ -433,25 +433,25 @@ create table if not exists public.maintenance_checks (
 );
 
 -- Chassis number (added Oct 2026). Safe to re-run; fills existing rows with ''.
-alter table public.maintenance_checks add column if not exists source text not null default 'vvip';
-alter table public.maintenance_checks add column if not exists chassis_no text not null default '';
+alter table public.vvip_maintenance_record add column if not exists source text not null default 'vvip';
+alter table public.vvip_maintenance_record add column if not exists chassis_no text not null default '';
 
-alter table public.maintenance_checks enable row level security;
+alter table public.vvip_maintenance_record enable row level security;
 
-drop policy if exists "team can read maintenance_checks" on public.maintenance_checks;
-create policy "team can read maintenance_checks" on public.maintenance_checks
+drop policy if exists "team can read vvip_maintenance_record" on public.vvip_maintenance_record;
+create policy "team can read vvip_maintenance_record" on public.vvip_maintenance_record
 	for select to anon using (true);
 
-drop policy if exists "admin can insert maintenance_checks" on public.maintenance_checks;
-create policy "admin can insert maintenance_checks" on public.maintenance_checks
+drop policy if exists "admin can insert vvip_maintenance_record" on public.vvip_maintenance_record;
+create policy "admin can insert vvip_maintenance_record" on public.vvip_maintenance_record
 	for insert to anon with check (public.is_ak_admin());
 
-drop policy if exists "admin can update maintenance_checks" on public.maintenance_checks;
-create policy "admin can update maintenance_checks" on public.maintenance_checks
+drop policy if exists "admin can update vvip_maintenance_record" on public.vvip_maintenance_record;
+create policy "admin can update vvip_maintenance_record" on public.vvip_maintenance_record
 	for update to anon using (public.is_ak_admin()) with check (public.is_ak_admin());
 
-drop policy if exists "admin can delete maintenance_checks" on public.maintenance_checks;
-create policy "admin can delete maintenance_checks" on public.maintenance_checks
+drop policy if exists "admin can delete vvip_maintenance_record" on public.vvip_maintenance_record;
+create policy "admin can delete vvip_maintenance_record" on public.vvip_maintenance_record
 	for delete to anon using (public.is_ak_admin());
 
 -- =============================================================================
@@ -494,13 +494,13 @@ alter table public.mr_ak_cars drop column if exists garage_location;
 -- 10. WAREHOUSE WORK (run once — makes warehouse.html live). Safe to re-run.
 --
 --     One row = one Mr AK Car Service entry (receiving, storage, issuing,
---     stock count, dispatch, safety). Same shape as maintenance_checks so the
+--     stock count, dispatch, safety). Same shape as vvip_maintenance_record so the
 --     page and its PDF report behave the same way. items / notes are JSONB
 --     (Done / OK / Attn / N/A + per-item notes), photos is a JSONB object of
 --     per-item photo arrays and gen_photos is a JSONB array of general ones.
 -- =============================================================================
 
-create table if not exists public.warehouse_work (
+create table if not exists public.mr_ak_car_service (
 	id uuid primary key default gen_random_uuid(),
 	created_at timestamptz not null default now(),
 	updated_at timestamptz,
@@ -518,33 +518,33 @@ create table if not exists public.warehouse_work (
 	source text not null default 'mrak'
 );
 
-create index if not exists warehouse_work_plate_idx on public.warehouse_work (plate);
+create index if not exists mr_ak_car_service_plate_idx on public.mr_ak_car_service (plate);
 
 -- Safe to re-run: fills existing rows with ''.
-alter table public.warehouse_work add column if not exists chassis_no text not null default '';
-alter table public.warehouse_work drop column if exists area;
-alter table public.warehouse_work add column if not exists gen_photos jsonb not null default '[]'::jsonb;
-alter table public.warehouse_work alter column photos set default '{}'::jsonb;
-alter table public.warehouse_work add column if not exists source text not null default 'mrak';
-alter table public.warehouse_work add column if not exists km bigint not null default 0;
-alter table public.warehouse_work add column if not exists next_km bigint not null default 0;
+alter table public.mr_ak_car_service add column if not exists chassis_no text not null default '';
+alter table public.mr_ak_car_service drop column if exists area;
+alter table public.mr_ak_car_service add column if not exists gen_photos jsonb not null default '[]'::jsonb;
+alter table public.mr_ak_car_service alter column photos set default '{}'::jsonb;
+alter table public.mr_ak_car_service add column if not exists source text not null default 'mrak';
+alter table public.mr_ak_car_service add column if not exists km bigint not null default 0;
+alter table public.mr_ak_car_service add column if not exists next_km bigint not null default 0;
 
-alter table public.warehouse_work enable row level security;
+alter table public.mr_ak_car_service enable row level security;
 
-drop policy if exists "team can read warehouse_work" on public.warehouse_work;
-create policy "team can read warehouse_work" on public.warehouse_work
+drop policy if exists "team can read mr_ak_car_service" on public.mr_ak_car_service;
+create policy "team can read mr_ak_car_service" on public.mr_ak_car_service
 	for select to anon using (true);
 
-drop policy if exists "admin can insert warehouse_work" on public.warehouse_work;
-create policy "admin can insert warehouse_work" on public.warehouse_work
+drop policy if exists "admin can insert mr_ak_car_service" on public.mr_ak_car_service;
+create policy "admin can insert mr_ak_car_service" on public.mr_ak_car_service
 	for insert to anon with check (public.is_ak_admin());
 
-drop policy if exists "admin can update warehouse_work" on public.warehouse_work;
-create policy "admin can update warehouse_work" on public.warehouse_work
+drop policy if exists "admin can update mr_ak_car_service" on public.mr_ak_car_service;
+create policy "admin can update mr_ak_car_service" on public.mr_ak_car_service
 	for update to anon using (public.is_ak_admin()) with check (public.is_ak_admin());
 
-drop policy if exists "admin can delete warehouse_work" on public.warehouse_work;
-create policy "admin can delete warehouse_work" on public.warehouse_work
+drop policy if exists "admin can delete mr_ak_car_service" on public.mr_ak_car_service;
+create policy "admin can delete mr_ak_car_service" on public.mr_ak_car_service
 	for delete to anon using (public.is_ak_admin());
 
 -- =============================================================================
@@ -555,12 +555,12 @@ create policy "admin can delete warehouse_work" on public.warehouse_work
 --     own IndexedDB, so each phone/PC saw only what it had sent itself. This
 --     table is the shared list: the team reads, only the admin writes.
 --
---     The row keeps the warehouse_work id of the record it came from, so
+--     The row keeps the mr_ak_car_service id of the record it came from, so
 --     sending the same record again updates that one row instead of adding a
 --     duplicate (the page upserts on id).
 -- =============================================================================
 
-create table if not exists public.daily_reports (
+create table if not exists public.daily_report_service (
 	id uuid primary key,
 	created_at timestamptz not null default now(),
 	sent_at timestamptz not null default now(),
@@ -578,26 +578,26 @@ create table if not exists public.daily_reports (
 );
 
 -- An earlier copy of this section added a sent_by column that nothing fills in.
-alter table public.daily_reports drop column if exists sent_by;
+alter table public.daily_report_service drop column if exists sent_by;
 
-create index if not exists daily_reports_sent_at_idx on public.daily_reports (sent_at desc);
+create index if not exists daily_report_service_sent_at_idx on public.daily_report_service (sent_at desc);
 
-alter table public.daily_reports enable row level security;
+alter table public.daily_report_service enable row level security;
 
 -- Same role split as every other page (section 3): the team reads, writes need
 -- the admin token. The upsert therefore needs both the insert and update policy.
-drop policy if exists "team can read daily_reports" on public.daily_reports;
-create policy "team can read daily_reports" on public.daily_reports
+drop policy if exists "team can read daily_report_service" on public.daily_report_service;
+create policy "team can read daily_report_service" on public.daily_report_service
 	for select to anon using (true);
 
-drop policy if exists "admin can insert daily_reports" on public.daily_reports;
-create policy "admin can insert daily_reports" on public.daily_reports
+drop policy if exists "admin can insert daily_report_service" on public.daily_report_service;
+create policy "admin can insert daily_report_service" on public.daily_report_service
 	for insert to anon with check (public.is_ak_admin());
 
-drop policy if exists "admin can update daily_reports" on public.daily_reports;
-create policy "admin can update daily_reports" on public.daily_reports
+drop policy if exists "admin can update daily_report_service" on public.daily_report_service;
+create policy "admin can update daily_report_service" on public.daily_report_service
 	for update to anon using (public.is_ak_admin()) with check (public.is_ak_admin());
 
-drop policy if exists "admin can delete daily_reports" on public.daily_reports;
-create policy "admin can delete daily_reports" on public.daily_reports
+drop policy if exists "admin can delete daily_report_service" on public.daily_report_service;
+create policy "admin can delete daily_report_service" on public.daily_report_service
 	for delete to anon using (public.is_ak_admin());
